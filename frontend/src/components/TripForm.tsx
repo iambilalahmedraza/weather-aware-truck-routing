@@ -1,6 +1,109 @@
 import { useState, type FormEvent } from 'react'
-import { Calendar, Loader2, MapPin, Navigation, Scale, SlidersHorizontal } from 'lucide-react'
+import { Calendar, ChevronDown, Loader2, MapPin, Navigation, Scale, SlidersHorizontal } from 'lucide-react'
 import type { TripAnalyzeRequest } from '../types/trip'
+
+const US_FREIGHT_CITIES = [
+  'New York, NY',
+  'Washington, DC',
+  'Chicago, IL',
+  'Omaha, NE',
+  'Denver, CO',
+  'Salt Lake City, UT',
+  'Reno, NV',
+  'Cheyenne, WY',
+  'Los Angeles, CA',
+  'San Francisco, CA',
+  'Seattle, WA',
+  'Portland, OR',
+  'Boise, ID',
+  'Billings, MT',
+  'Phoenix, AZ',
+  'Dallas, TX',
+  'Houston, TX',
+  'Amarillo, TX',
+  'Oklahoma City, OK',
+  'Kansas City, MO',
+  'Minneapolis, MN',
+  'Detroit, MI',
+  'Indianapolis, IN',
+  'Columbus, OH',
+  'Pittsburgh, PA',
+  'Philadelphia, PA',
+  'Buffalo, NY',
+  'Boston, MA',
+  'Atlanta, GA',
+  'Charlotte, NC',
+  'Nashville, TN',
+  'Memphis, TN',
+  'Miami, FL',
+]
+
+interface CityComboboxProps {
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+}
+
+function CityCombobox({ value, onChange, placeholder }: CityComboboxProps) {
+  const [open, setOpen] = useState(false)
+  const query = value.trim().toLowerCase()
+  const filtered = query
+    ? US_FREIGHT_CITIES.filter((c) => c.toLowerCase().includes(query))
+    : US_FREIGHT_CITIES
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value)
+          setOpen(true)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        placeholder={placeholder}
+        className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pr-8 pl-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-950"
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Toggle city suggestions"
+        onMouseDown={(e) => {
+          e.preventDefault()
+          setOpen((prev) => !prev)
+        }}
+        className="absolute top-1/2 right-2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer dark:hover:text-slate-200"
+      >
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && filtered.length > 0 && (
+        <ul className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          {filtered.map((city) => (
+            <li key={city}>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  onChange(city)
+                  setOpen(false)
+                }}
+                className={`w-full px-3 py-1.5 text-left text-xs transition cursor-pointer ${
+                  city === value
+                    ? 'bg-sky-500/15 font-semibold text-sky-700 dark:text-sky-300'
+                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                }`}
+              >
+                {city}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 interface TripFormProps {
   loading: boolean
@@ -78,13 +181,7 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
             <MapPin className="h-3.5 w-3.5 text-emerald-500" />
             Origin
           </label>
-          <input
-            type="text"
-            value={origin}
-            onChange={(e) => setOrigin(e.target.value)}
-            placeholder="e.g. New York, NY"
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-950"
-          />
+          <CityCombobox value={origin} onChange={setOrigin} placeholder="e.g. New York, NY" />
         </div>
 
         <div>
@@ -92,12 +189,10 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
             <Navigation className="h-3.5 w-3.5 text-sky-500" />
             Destination
           </label>
-          <input
-            type="text"
+          <CityCombobox
             value={destination}
-            onChange={(e) => setDestination(e.target.value)}
+            onChange={setDestination}
             placeholder="e.g. Washington, DC"
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-950"
           />
         </div>
 
