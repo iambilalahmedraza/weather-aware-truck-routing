@@ -335,7 +335,7 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
             type="datetime-local"
             value={departureLocal}
             onChange={(e) => setDepartureLocal(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:bg-slate-950 dark:placeholder-slate-500"
           />
         </div>
 
@@ -351,7 +351,7 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
             step={500}
             value={loadWeight}
             onChange={(e) => setLoadWeight(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:bg-slate-950 dark:placeholder-slate-500"
           />
           <div className="mt-1.5 flex gap-1.5">
             {[20000, 35000, 45000].map((preset) => (
