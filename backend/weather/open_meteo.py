@@ -20,52 +20,65 @@ def _to_utc(dt):
 
 
 def _seconds_until_rate_limit_reset(response):
-    """How long to wait after a 429, capped at 60s so the web worker does not time out."""
+    """Short retry delay on 429 so the UI never hangs for 60s."""
     retry_after = response.headers.get("Retry-After", "")
     if retry_after.isdigit():
-        return min(int(retry_after), 60)
-    reset_at = response.headers.get("X-RateLimit-Reset", "")
-    if reset_at.isdigit():
-        return min(max(int(reset_at) - int(time.time()), 1), 60)
-    return 15
+        return min(int(retry_after), 3)
+    return 2
 
 
 def _fetch_batch(points, start_date, end_date):
-    """Fetch hourly weather for up to 50 (lat, lng) points in one Open-Meteo request."""
-    lats = ",".join(f"{p['lat']:.4f}" for p in points)
-    lngs = ",".join(f"{p['lng']:.4f}" for p in points)
+    """Fetch hourly weather for up to 50 (lat, lng) points with 0.1-deg deduplication & caching."""
+    # Round to 0.1 deg (~6 mi, within Open-Meteo's ~11 km grid) to deduplicate
+    # overlapping route checkpoints and maximize cache hits.
+    point_keys = [
+        f"wpt:{p['lat']:.1f}|{p['lng']:.1f}|{start_date}|{end_date}"
+        for p in points
+    ]
 
-    raw_key = f"{lats}|{lngs}|{start_date}|{end_date}"
-    cache_key = "weather:" + hashlib.md5(raw_key.encode("utf-8")).hexdigest()
-    cached = cache.get(cache_key)
-    if cached is not None:
-        return cached
+    cached_by_key = {}
+    missing_keys = []
+    missing_coords = []
+    seen_missing = set()
 
-    params = {
-        "latitude": lats,
-        "longitude": lngs,
-        "hourly": "wind_speed_10m,rain,snowfall,temperature_2m",
-        "wind_speed_unit": "mph",
-        "precipitation_unit": "inch",
-        "temperature_unit": "fahrenheit",
-        "timezone": "UTC",
-        "start_date": start_date,
-        "end_date": end_date,
-    }
+    for key, p in zip(point_keys, points):
+        hit = cache.get(key)
+        if hit is not None:
+            cached_by_key[key] = hit
+        elif key not in seen_missing:
+            seen_missing.add(key)
+            missing_keys.append(key)
+            missing_coords.append(p)
 
-    response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
-    if response.status_code == 429:
-        # Open-Meteo limits are per minute, so wait for the window to reset (max 60s) and retry once.
-        time.sleep(_seconds_until_rate_limit_reset(response))
+    if missing_coords:
+        lats = ",".join(f"{p['lat']:.2f}" for p in missing_coords)
+        lngs = ",".join(f"{p['lng']:.2f}" for p in missing_coords)
+        params = {
+            "latitude": lats,
+            "longitude": lngs,
+            "hourly": "wind_speed_10m,rain,snowfall,temperature_2m",
+            "wind_speed_unit": "mph",
+            "precipitation_unit": "inch",
+            "temperature_unit": "fahrenheit",
+            "timezone": "UTC",
+            "start_date": start_date,
+            "end_date": end_date,
+        }
+
         response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
+        if response.status_code == 429:
+            time.sleep(_seconds_until_rate_limit_reset(response))
+            response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
 
-    response.raise_for_status()
-    data = response.json()
+        response.raise_for_status()
+        data = response.json()
+        fetched = [data] if isinstance(data, dict) else data
 
-    # Open-Meteo returns a dict for 1 point and a list of dicts for multiple points.
-    result = [data] if isinstance(data, dict) else data
-    cache.set(cache_key, result, WEATHER_CACHE_TTL)
-    return result
+        for key, payload in zip(missing_keys, fetched):
+            cache.set(key, payload, WEATHER_CACHE_TTL)
+            cached_by_key[key] = payload
+
+    return [cached_by_key[key] for key in point_keys]
 
 
 def fetch_hourly_forecasts(points, start_dt, end_dt):
@@ -158,7 +171,7 @@ def _point_near_any_route(lat, lng, sampled_route_pts, max_deg_sq):
     return False
 
 
-def build_corridor_grid_points(routes, target_points=48):
+def build_corridor_grid_points(routes, target_points=18):
     """Generate lat/lng points forming a corridor band around all candidate routes."""
     all_coords = []
     for route in routes:
