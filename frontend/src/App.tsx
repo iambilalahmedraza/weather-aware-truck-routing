@@ -6,6 +6,7 @@ import { HeaderBar } from './components/HeaderBar'
 import { HeatmapControls } from './components/HeatmapControls'
 import { MapView } from './components/MapView'
 import { RiskRulesModal } from './components/RiskRulesModal'
+import { RouteAdvisoryBar } from './components/RouteAdvisoryBar'
 import { RouteCards } from './components/RouteCards'
 import { SummaryBanner } from './components/SummaryBanner'
 import { TripForm } from './components/TripForm'
@@ -140,6 +141,13 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {trip.analysis && trip.selectedRoute && (
+            <RouteAdvisoryBar
+              route={trip.selectedRoute}
+              loadWeightLbs={trip.analysis.trip.load_weight_lbs}
+            />
+          )}
 
           {trip.selectedRoute && (
             <CheckpointTimeline
