@@ -2,6 +2,13 @@
 
 A web app that helps truck drivers pick the safest route. It checks the forecast at the time the truck is expected to reach each checkpoint, applies cargo-weight rules to wind risk, and ranks up to three alternative routes by safety first, then travel time.
 
+## Live Demo
+
+- **Web App:** [https://weather-aware-truck-routing-jet-pi.vercel.app](https://weather-aware-truck-routing-jet-pi.vercel.app)
+- **Backend Health Check:** [https://weather-truck-routing-api-eebe.onrender.com/api/health/](https://weather-truck-routing-api-eebe.onrender.com/api/health/)
+
+> Note: The backend runs on Render's free tier, so the very first request after idle may take ~30 seconds to wake up.
+
 ## Features
 
 - Enter origin, destination, departure time, and cargo weight.
