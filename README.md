@@ -9,6 +9,8 @@ A web app that helps truck drivers pick the safest route. It checks the forecast
 
 > Note: The backend runs on Render's free tier, so the very first request after idle may take ~30 seconds to wake up.
 
+- **Detailed Technical Documentation:** [Google Doc](https://docs.google.com/document/d/1Zk-YJ4oXIng4fiIlmtoVh9o9dVJbLWIjvmsNUkRjSfc/edit?tab=t.0)
+
 ## Features
 
 - Enter origin, destination, departure time, and cargo weight.
