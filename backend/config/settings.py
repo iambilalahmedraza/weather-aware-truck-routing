@@ -99,6 +99,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "trip_analyze": "10/minute",
+    },
     "EXCEPTION_HANDLER": "config.exceptions.api_exception_handler",
 }
 

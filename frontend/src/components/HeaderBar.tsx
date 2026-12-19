@@ -1,5 +1,6 @@
-import { BookOpen, Compass, Moon, Sun, Truck } from 'lucide-react'
+import { BookOpen, Compass, Moon, Sun } from 'lucide-react'
 import type { Theme } from '../hooks/useTheme'
+import { AppLogo } from './AppLogo'
 
 interface HeaderBarProps {
   theme: Theme
@@ -17,9 +18,7 @@ export function HeaderBar({
   return (
     <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/15 text-sky-600 dark:text-sky-400">
-          <Truck className="h-4 w-4" />
-        </div>
+        <AppLogo className="h-8 w-8 shrink-0 drop-shadow-xs" />
         <div className="leading-tight">
           <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Weather-Aware Truck Routing

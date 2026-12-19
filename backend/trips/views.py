@@ -1,13 +1,19 @@
 import requests
 from rest_framework import status
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 
 from trips.serializers import TripAnalyzeRequestSerializer
 from trips.services import analyze_trip
 
 
+class TripAnalyzeThrottle(AnonRateThrottle):
+    scope = "trip_analyze"
+
+
 @api_view(["POST"])
+@throttle_classes([TripAnalyzeThrottle])
 def analyze_trip_view(request):
     """POST /api/trips/analyze/ — full weather-aware truck route analysis."""
     serializer = TripAnalyzeRequestSerializer(data=request.data)
