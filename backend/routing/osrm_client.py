@@ -35,6 +35,12 @@ def fetch_routes(origin, destination):
         # retry once for the primary real route rather than failing outright.
         response = _call("false", 35)
 
+    if response.status_code in (400, 422):
+        raise ValueError(
+            "No drivable truck route found between these locations. "
+            "Make sure both origin and destination are connected by road."
+        )
+
     response.raise_for_status()
     payload = response.json()
 
