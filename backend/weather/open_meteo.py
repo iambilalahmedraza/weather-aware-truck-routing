@@ -19,6 +19,17 @@ def _to_utc(dt):
     return dt.astimezone(timezone.utc)
 
 
+def _seconds_until_rate_limit_reset(response):
+    """How long to wait after a 429, capped at 60s so the web worker does not time out."""
+    retry_after = response.headers.get("Retry-After", "")
+    if retry_after.isdigit():
+        return min(int(retry_after), 60)
+    reset_at = response.headers.get("X-RateLimit-Reset", "")
+    if reset_at.isdigit():
+        return min(max(int(reset_at) - int(time.time()), 1), 60)
+    return 15
+
+
 def _fetch_batch(points, start_date, end_date):
     """Fetch hourly weather for up to 50 (lat, lng) points in one Open-Meteo request."""
     lats = ",".join(f"{p['lat']:.4f}" for p in points)
@@ -42,16 +53,11 @@ def _fetch_batch(points, start_date, end_date):
         "end_date": end_date,
     }
 
-    response = None
-    for attempt in range(3):
+    response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
+    if response.status_code == 429:
+        # Open-Meteo limits are per minute, so wait for the window to reset (max 60s) and retry once.
+        time.sleep(_seconds_until_rate_limit_reset(response))
         response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
-        if response.status_code != 429:
-            break
-        wait_s = min(2 ** attempt, 4)
-        retry_after = response.headers.get("Retry-After")
-        if retry_after and retry_after.isdigit():
-            wait_s = min(int(retry_after), 6)
-        time.sleep(wait_s)
 
     response.raise_for_status()
     data = response.json()
