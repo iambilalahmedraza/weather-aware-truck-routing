@@ -33,9 +33,25 @@ def analyze_trip_view(request):
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     except RuntimeError as exc:
         return Response({"error": str(exc)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    except requests.RequestException as exc:
+    except requests.HTTPError as exc:
+        upstream = getattr(exc.response, "status_code", None)
+        if upstream == 429:
+            return Response(
+                {
+                    "error": (
+                        "The weather service is busy right now. "
+                        "Please wait about a minute and try again."
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         return Response(
-            {"error": f"External API request failed: {exc}"},
+            {"error": "A routing or weather service is temporarily unavailable. Please try again."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+    except requests.RequestException:
+        return Response(
+            {"error": "Could not reach a routing or weather service. Please try again."},
             status=status.HTTP_502_BAD_GATEWAY,
         )
 

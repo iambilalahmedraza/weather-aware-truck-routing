@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import math
+import time
 import requests
 from django.core.cache import cache
 
@@ -9,7 +10,7 @@ from risk_engine.calculator import calculate_checkpoint_risk
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 BATCH_SIZE = 50
 CM_PER_INCH = 2.54
-WEATHER_CACHE_TTL = 60 * 10  # 10 minutes
+WEATHER_CACHE_TTL = 60 * 30  # 30 minutes
 
 
 def _to_utc(dt):
@@ -29,21 +30,29 @@ def _fetch_batch(points, start_date, end_date):
     if cached is not None:
         return cached
 
-    response = requests.get(
-        OPEN_METEO_URL,
-        params={
-            "latitude": lats,
-            "longitude": lngs,
-            "hourly": "wind_speed_10m,rain,snowfall,temperature_2m",
-            "wind_speed_unit": "mph",
-            "precipitation_unit": "inch",
-            "temperature_unit": "fahrenheit",
-            "timezone": "UTC",
-            "start_date": start_date,
-            "end_date": end_date,
-        },
-        timeout=20,
-    )
+    params = {
+        "latitude": lats,
+        "longitude": lngs,
+        "hourly": "wind_speed_10m,rain,snowfall,temperature_2m",
+        "wind_speed_unit": "mph",
+        "precipitation_unit": "inch",
+        "temperature_unit": "fahrenheit",
+        "timezone": "UTC",
+        "start_date": start_date,
+        "end_date": end_date,
+    }
+
+    response = None
+    for attempt in range(3):
+        response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
+        if response.status_code != 429:
+            break
+        wait_s = min(2 ** attempt, 4)
+        retry_after = response.headers.get("Retry-After")
+        if retry_after and retry_after.isdigit():
+            wait_s = min(int(retry_after), 6)
+        time.sleep(wait_s)
+
     response.raise_for_status()
     data = response.json()
 
