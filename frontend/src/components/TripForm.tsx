@@ -21,6 +21,7 @@ const SAMPLE_LANES = [
   { label: 'NYC -> DC (3 routes)', origin: 'New York, NY', destination: 'Washington, DC' },
   { label: 'Chicago -> Omaha', origin: 'Chicago, IL', destination: 'Omaha, NE' },
   { label: 'Denver -> Salt Lake', origin: 'Denver, CO', destination: 'Salt Lake City, UT' },
+  { label: 'Reno -> Salt Lake (high wind)', origin: 'Reno, NV', destination: 'Salt Lake City, UT' },
 ]
 
 export function TripForm({ loading, onSubmit }: TripFormProps) {
