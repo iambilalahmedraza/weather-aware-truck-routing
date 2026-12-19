@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import hashlib
 import math
@@ -8,8 +9,14 @@ from django.core.cache import cache
 from risk_engine.calculator import calculate_checkpoint_risk
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+MET_NO_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+MET_NO_HEADERS = {
+    "User-Agent": "WeatherAwareTruckRouting/1.0 (https://github.com/iambilalahmedraza/weather-aware-truck-routing)"
+}
 BATCH_SIZE = 50
 CM_PER_INCH = 2.54
+MM_PER_INCH = 25.4
+MS_TO_MPH = 2.23694
 WEATHER_CACHE_TTL = 60 * 30  # 30 minutes
 
 
@@ -25,6 +32,61 @@ def _seconds_until_rate_limit_reset(response):
     if retry_after.isdigit():
         return min(int(retry_after), 3)
     return 2
+
+
+def _fetch_met_no_point(point):
+    """Fetch hourly forecast for a single point from MET Norway and normalize to Open-Meteo shape."""
+    resp = requests.get(
+        MET_NO_URL,
+        params={"lat": f"{point['lat']:.2f}", "lon": f"{point['lng']:.2f}"},
+        headers=MET_NO_HEADERS,
+        timeout=15,
+    )
+    resp.raise_for_status()
+    series = (resp.json().get("properties") or {}).get("timeseries") or []
+
+    times, winds, rains, snows, temps = [], [], [], [], []
+    for entry in series:
+        ts = entry.get("time", "")
+        if len(ts) < 16:
+            continue
+        details = ((entry.get("data") or {}).get("instant") or {}).get("details") or {}
+        next_1h = ((entry.get("data") or {}).get("next_1_hours") or {}).get("details") or {}
+
+        wind_ms = details.get("wind_speed")
+        temp_c = details.get("air_temperature")
+        precip_mm = next_1h.get("precipitation_amount")
+
+        wind_mph = round(wind_ms * MS_TO_MPH, 1) if wind_ms is not None else None
+        temp_f = round(temp_c * 9.0 / 5.0 + 32.0, 1) if temp_c is not None else None
+        precip_in = round(precip_mm / MM_PER_INCH, 3) if precip_mm is not None else 0.0
+
+        is_freezing = temp_c is not None and temp_c <= 0.0
+        rain_in = 0.0 if is_freezing else precip_in
+        snow_in = precip_in if is_freezing else 0.0
+
+        times.append(ts[:16])
+        winds.append(wind_mph)
+        rains.append(rain_in)
+        snows.append(snow_in)
+        temps.append(temp_f)
+
+    return {
+        "hourly_units": {"snowfall": "inch", "rain": "inch", "wind_speed_10m": "mp/h"},
+        "hourly": {
+            "time": times,
+            "wind_speed_10m": winds,
+            "rain": rains,
+            "snowfall": snows,
+            "temperature_2m": temps,
+        },
+    }
+
+
+def _fetch_met_no_fallback(points):
+    """Fetch multiple points concurrently from MET Norway when Open-Meteo is rate-limited."""
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(_fetch_met_no_point, points))
 
 
 def _fetch_batch(points, start_date, end_date):
@@ -67,12 +129,11 @@ def _fetch_batch(points, start_date, end_date):
 
         response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
         if response.status_code == 429:
-            time.sleep(_seconds_until_rate_limit_reset(response))
-            response = requests.get(OPEN_METEO_URL, params=params, timeout=20)
-
-        response.raise_for_status()
-        data = response.json()
-        fetched = [data] if isinstance(data, dict) else data
+            fetched = _fetch_met_no_fallback(missing_coords)
+        else:
+            response.raise_for_status()
+            data = response.json()
+            fetched = [data] if isinstance(data, dict) else data
 
         for key, payload in zip(missing_keys, fetched):
             cache.set(key, payload, WEATHER_CACHE_TTL)
