@@ -10,7 +10,7 @@ interface RouteCardsProps {
 
 export function RouteCards({ routes, selectedRouteId, onSelectRoute }: RouteCardsProps) {
   return (
-    <aside className="flex h-full flex-col border-l border-slate-200 bg-white p-3 overflow-y-auto dark:border-slate-800 dark:bg-slate-900/95">
+    <aside className="flex h-full flex-col bg-white p-3 lg:border-l lg:border-slate-200 lg:overflow-y-auto dark:bg-slate-900/95 lg:dark:border-slate-800">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Route Options ({routes.length})

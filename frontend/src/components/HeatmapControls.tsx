@@ -84,7 +84,7 @@ export function HeatmapControls({
             }`}
           >
             {showHeatmap ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-            Heatmap
+            <span className="hidden sm:inline">Heatmap</span>
           </button>
         </div>
       </div>

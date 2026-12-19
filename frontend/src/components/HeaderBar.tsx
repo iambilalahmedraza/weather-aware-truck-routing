@@ -16,11 +16,11 @@ export function HeaderBar({
   onStartTour,
 }: HeaderBarProps) {
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-2.5">
-        <AppLogo className="h-8 w-8 shrink-0 drop-shadow-xs" />
-        <div className="leading-tight">
-          <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <AppLogo className="h-7 w-7 shrink-0 drop-shadow-xs sm:h-8 sm:w-8" />
+        <div className="min-w-0 leading-tight">
+          <h1 className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Weather-Aware Truck Routing
           </h1>
           <p className="hidden text-[11px] text-slate-500 sm:block dark:text-slate-400">
