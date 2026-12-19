@@ -1,55 +1,125 @@
 import { useState, type FormEvent } from 'react'
-import { Calendar, ChevronDown, Loader2, MapPin, Navigation, Scale, SlidersHorizontal } from 'lucide-react'
+import { Calendar, ChevronDown, Globe, Loader2, MapPin, Navigation, Scale, SlidersHorizontal } from 'lucide-react'
 import type { TripAnalyzeRequest } from '../types/trip'
 
-const US_FREIGHT_CITIES = [
-  'New York, NY',
-  'Washington, DC',
-  'Chicago, IL',
-  'Omaha, NE',
-  'Denver, CO',
-  'Salt Lake City, UT',
-  'Reno, NV',
-  'Cheyenne, WY',
-  'Los Angeles, CA',
-  'San Francisco, CA',
-  'Seattle, WA',
-  'Portland, OR',
-  'Boise, ID',
-  'Billings, MT',
-  'Phoenix, AZ',
-  'Dallas, TX',
-  'Houston, TX',
-  'Amarillo, TX',
-  'Oklahoma City, OK',
-  'Kansas City, MO',
-  'Minneapolis, MN',
-  'Detroit, MI',
-  'Indianapolis, IN',
-  'Columbus, OH',
-  'Pittsburgh, PA',
-  'Philadelphia, PA',
-  'Buffalo, NY',
-  'Boston, MA',
-  'Atlanta, GA',
-  'Charlotte, NC',
-  'Nashville, TN',
-  'Memphis, TN',
-  'Miami, FL',
-]
+const CITIES_BY_COUNTRY: Record<string, string[]> = {
+  'United States': [
+    'New York, NY',
+    'Washington, DC',
+    'Chicago, IL',
+    'Omaha, NE',
+    'Denver, CO',
+    'Salt Lake City, UT',
+    'Reno, NV',
+    'Cheyenne, WY',
+    'Los Angeles, CA',
+    'San Francisco, CA',
+    'Seattle, WA',
+    'Portland, OR',
+    'Boise, ID',
+    'Billings, MT',
+    'Phoenix, AZ',
+    'Dallas, TX',
+    'Houston, TX',
+    'Amarillo, TX',
+    'Oklahoma City, OK',
+    'Kansas City, MO',
+    'Minneapolis, MN',
+    'Detroit, MI',
+    'Indianapolis, IN',
+    'Columbus, OH',
+    'Pittsburgh, PA',
+    'Philadelphia, PA',
+    'Buffalo, NY',
+    'Boston, MA',
+    'Atlanta, GA',
+    'Charlotte, NC',
+    'Nashville, TN',
+    'Memphis, TN',
+    'Miami, FL',
+  ],
+  Canada: [
+    'Toronto, ON, Canada',
+    'Montreal, QC, Canada',
+    'Vancouver, BC, Canada',
+    'Calgary, AB, Canada',
+    'Edmonton, AB, Canada',
+    'Winnipeg, MB, Canada',
+    'Ottawa, ON, Canada',
+    'Halifax, NS, Canada',
+  ],
+  Australia: [
+    'Perth, WA, Australia',
+    'Sydney, NSW, Australia',
+    'Melbourne, VIC, Australia',
+    'Brisbane, QLD, Australia',
+    'Adelaide, SA, Australia',
+    'Canberra, ACT, Australia',
+    'Darwin, NT, Australia',
+    'Hobart, TAS, Australia',
+  ],
+  'United Kingdom': [
+    'London, UK',
+    'Manchester, UK',
+    'Birmingham, UK',
+    'Leeds, UK',
+    'Glasgow, UK',
+    'Edinburgh, UK',
+    'Bristol, UK',
+    'Liverpool, UK',
+  ],
+  Germany: [
+    'Berlin, Germany',
+    'Hamburg, Germany',
+    'Munich, Germany',
+    'Frankfurt, Germany',
+    'Cologne, Germany',
+    'Stuttgart, Germany',
+  ],
+  Pakistan: [
+    'Karachi, Sindh, Pakistan',
+    'Lahore, Punjab, Pakistan',
+    'Islamabad, Pakistan',
+    'Rawalpindi, Punjab, Pakistan',
+    'Faisalabad, Punjab, Pakistan',
+    'Multan, Punjab, Pakistan',
+    'Peshawar, KPK, Pakistan',
+    'Quetta, Balochistan, Pakistan',
+  ],
+  India: [
+    'Mumbai, Maharashtra, India',
+    'Delhi, India',
+    'Bengaluru, Karnataka, India',
+    'Hyderabad, Telangana, India',
+    'Chennai, Tamil Nadu, India',
+    'Ahmedabad, Gujarat, India',
+    'Pune, Maharashtra, India',
+  ],
+  UAE: [
+    'Dubai, UAE',
+    'Abu Dhabi, UAE',
+    'Sharjah, UAE',
+    'Ajman, UAE',
+    'Al Ain, UAE',
+  ],
+}
+
+const COUNTRY_OPTIONS = ['All Countries', ...Object.keys(CITIES_BY_COUNTRY)]
+const ALL_CITIES = Object.values(CITIES_BY_COUNTRY).flat()
 
 interface CityComboboxProps {
   value: string
   onChange: (value: string) => void
   placeholder: string
+  cities: string[]
 }
 
-function CityCombobox({ value, onChange, placeholder }: CityComboboxProps) {
+function CityCombobox({ value, onChange, placeholder, cities }: CityComboboxProps) {
   const [open, setOpen] = useState(false)
   const query = value.trim().toLowerCase()
   const filtered = query
-    ? US_FREIGHT_CITIES.filter((c) => c.toLowerCase().includes(query))
-    : US_FREIGHT_CITIES
+    ? cities.filter((c) => c.toLowerCase().includes(query))
+    : cities
 
   return (
     <div className="relative">
@@ -128,12 +198,27 @@ const SAMPLE_LANES = [
 ]
 
 export function TripForm({ loading, onSubmit }: TripFormProps) {
+  const [country, setCountry] = useState('United States')
   const [origin, setOrigin] = useState('New York, NY')
   const [destination, setDestination] = useState('Washington, DC')
   const [departureLocal, setDepartureLocal] = useState(getDefaultDepartureLocal)
   const [loadWeight, setLoadWeight] = useState('42000')
   const [intervalMiles, setIntervalMiles] = useState<10 | 25 | 50>(25)
   const [validationError, setValidationError] = useState<string | null>(null)
+
+  const availableCities =
+    country === 'All Countries' ? ALL_CITIES : (CITIES_BY_COUNTRY[country] ?? ALL_CITIES)
+
+  function handleCountryChange(nextCountry: string) {
+    setCountry(nextCountry)
+    if (nextCountry !== 'All Countries') {
+      const list = CITIES_BY_COUNTRY[nextCountry] ?? []
+      if (list.length >= 2) {
+        setOrigin(list[0])
+        setDestination(list[1])
+      }
+    }
+  }
 
   const parsedWeight = Number(loadWeight)
 
@@ -178,10 +263,33 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
           <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <Globe className="h-3.5 w-3.5 text-sky-500" />
+            Country / Region
+          </label>
+          <select
+            value={country}
+            onChange={(e) => handleCountryChange(e.target.value)}
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-sky-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:bg-slate-950"
+          >
+            {COUNTRY_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
             <MapPin className="h-3.5 w-3.5 text-emerald-500" />
             Origin
           </label>
-          <CityCombobox value={origin} onChange={setOrigin} placeholder="e.g. New York, NY" />
+          <CityCombobox
+            value={origin}
+            onChange={setOrigin}
+            placeholder="Select or type city, state"
+            cities={availableCities}
+          />
         </div>
 
         <div>
@@ -192,7 +300,8 @@ export function TripForm({ loading, onSubmit }: TripFormProps) {
           <CityCombobox
             value={destination}
             onChange={setDestination}
-            placeholder="e.g. Washington, DC"
+            placeholder="Select or type city, state"
+            cities={availableCities}
           />
         </div>
 
